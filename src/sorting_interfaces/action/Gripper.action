@@ -1,0 +1,6 @@
+float32 target_width_m
+---
+bool success
+float32 actual_width_m
+---
+float32 progress

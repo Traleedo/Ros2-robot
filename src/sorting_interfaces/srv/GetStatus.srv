@@ -1,0 +1,5 @@
+---
+uint8 state
+string description
+uint8 completed_tasks
+uint8 total_tasks

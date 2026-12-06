@@ -1,0 +1,4 @@
+bool randomize
+---
+bool success
+string message

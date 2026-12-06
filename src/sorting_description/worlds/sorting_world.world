@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <world name="sorting_world">
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+    <model name="workbench">
+      <pose>0 0 0.38 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>1.6 0.9 0.05</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>1.6 0.9 0.05</size></box></geometry></visual>
+      </link>
+      <static>true</static>
+    </model>
+  </world>
+</sdf>

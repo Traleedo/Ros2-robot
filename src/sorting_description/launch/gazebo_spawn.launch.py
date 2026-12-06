@@ -97,6 +97,11 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        # 远程/软件 X server（MobaXterm 等）兼容性：
+        # QT_X11_NO_MITSHM 禁止 Qt 走 MIT-SHM 共享内存（跨主机 TCP X 会段错误 exit -11），
+        # LIBGL_ALWAYS_SOFTWARE 强制 Mesa 软件渲染（远程 X 无硬件 GLX）。
+        SetEnvironmentVariable('QT_X11_NO_MITSHM', '1'),
+        SetEnvironmentVariable('LIBGL_ALWAYS_SOFTWARE', '1'),
         DeclareLaunchArgument(
             'use_sim_time', default_value='true',
             description='使用仿真时钟'),

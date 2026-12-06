@@ -1,0 +1,6 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.xacro text eol=lf
+*.world text eol=lf
+*.yaml text eol=lf
+*.urdf text eol=lf

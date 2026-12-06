@@ -4,7 +4,7 @@
   固定基座 7 自由度机械臂（Franka Panda）+ 平行夹爪 + 腕部 RGBD 深度相机。
   基座通过 world_joint 固定在分拣工作台台面（z = 0.405 m）中心。
 
-  ros2_control 硬件接口由 gazebo_ros2_control/GazeboSimSystem 提供，
+  ros2_control 硬件接口由 gazebo_ros2_control/GazeboSystem 提供（Humble + Gazebo Classic 专用类名），
   控制器参数见 config/controllers.yaml。
 -->
 <robot name="panda" xmlns:xacro="http://www.ros.org/wiki/xacro">
@@ -327,7 +327,7 @@
   <link name="camera_link">
     <visual>
       <geometry>
-        <box><size>0.02 0.02 0.02</size></box>
+        <box size="0.02 0.02 0.02" />
       </geometry>
       <material name="camera_black">
         <color rgba="0.1 0.1 0.1 1.0" />
@@ -353,9 +353,10 @@
   </joint>
 
   <!-- ==================== ros2_control 硬件定义 ==================== -->
+  <!-- 注意：Humble 版 gazebo_ros2_control 的硬件插件类名是 GazeboSystem（非新版 GazeboSimSystem） -->
   <ros2_control name="SortingArmSystem" type="system">
     <hardware>
-      <plugin>gazebo_ros2_control/GazeboSimSystem</plugin>
+      <plugin>gazebo_ros2_control/GazeboSystem</plugin>
     </hardware>
 
     <joint name="panda_joint1">

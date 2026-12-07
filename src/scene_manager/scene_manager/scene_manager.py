@@ -14,9 +14,14 @@ import random
 import rclpy
 from geometry_msgs.msg import Pose
 from gazebo_msgs.srv import DeleteEntity, SpawnEntity
+from rclpy.action import ActionClient
+from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Header
+from control_msgs.action import FollowJointTrajectory
+from controller_manager_msgs.srv import ListControllers
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 from sorting_interfaces.msg import Block, BlockArray
 from sorting_interfaces.srv import ResetScene, SpawnBlocks
@@ -32,13 +37,19 @@ COLORS = {
 }
 
 # (object_id, color, size_class, side_length_m, x, y)
+# 紧凑排布在原料区中心附近，保证腕部相机在 OBSERVE_POSE 下一帧看全 5 块。
+# 相邻间距 >= 0.09m（>最大块 0.07m），避免生成时碰撞弹开。
 BLOCK_SPECS = [
-    ("block_red_1",     Block.COLOR_RED,   Block.SIZE_STANDARD, 0.05, -0.62,  0.12),
-    ("block_green_1",   Block.COLOR_GREEN, Block.SIZE_STANDARD, 0.05, -0.48,  0.03),
-    ("block_green_2",   Block.COLOR_GREEN, Block.SIZE_STANDARD, 0.05, -0.34, -0.06),
-    ("block_blue_large", Block.COLOR_BLUE, Block.SIZE_LARGE,    0.07, -0.58, -0.14),
-    ("block_blue_small", Block.COLOR_BLUE, Block.SIZE_SMALL,    0.04, -0.40, -0.15),
+    ("block_red_1",     Block.COLOR_RED,   Block.SIZE_STANDARD, 0.05, -0.50,  0.10),
+    ("block_green_1",   Block.COLOR_GREEN, Block.SIZE_STANDARD, 0.05, -0.36,  0.10),
+    ("block_green_2",   Block.COLOR_GREEN, Block.SIZE_STANDARD, 0.05, -0.43,  0.00),
+    ("block_blue_large", Block.COLOR_BLUE, Block.SIZE_LARGE,    0.07, -0.55, -0.06),
+    ("block_blue_small", Block.COLOR_BLUE, Block.SIZE_SMALL,    0.04, -0.40, -0.09),
 ]
+
+# 观察位姿（弧度）：机械臂俯视左侧原料区，腕部相机一帧覆盖全部 5 块。
+# 经 Gazebo 实测：相机落在 (-0.34, 0.18, 0.76)，光轴指向 (-0.33, 0.10)。
+OBSERVE_POSE = [1.15, -1.35, 0.95, -2.45, 0.95, 1.15, 0.3]
 
 
 def build_block_sdf(name, side, rgb):
@@ -85,6 +96,9 @@ class SceneManager(Node):
         self._pending_spawn = []    # [(future, name, block)]
         self._pending_randomize = False
         self._busy = False
+        self._observe_pending = False
+        self._observe_timer = None
+        self._observe_attempts = 0
 
         qos = QoSProfile(depth=10, reliability=ReliabilityPolicy.RELIABLE)
         self._scene_pub = self.create_publisher(BlockArray, "/scene/blocks", qos)
@@ -96,6 +110,11 @@ class SceneManager(Node):
 
         self._spawn_client = self.create_client(SpawnEntity, "/spawn_entity")
         self._delete_client = self.create_client(DeleteEntity, "/delete_entity")
+        self._arm_client = ActionClient(
+            self, FollowJointTrajectory,
+            "/panda_arm_controller/follow_joint_trajectory")
+        self._list_ctrl_client = self.create_client(
+            ListControllers, "/controller_manager/list_controllers")
 
         self._timer = self.create_timer(0.2, self._tick)
         self._init_timer = self.create_timer(0.5, self._try_initial_spawn)
@@ -231,8 +250,67 @@ class SceneManager(Node):
             if not remaining:
                 self._busy = False
                 self.get_logger().info(f"scene ready: {len(self._blocks)} blocks")
+                if self._blocks:
+                    self._move_to_observe_pose()
 
         self._publish_blocks()
+
+    def _move_to_observe_pose(self):
+        """等到机械臂控制器 active 后，再下发俯视原料区的观察位姿。
+
+        不能直接下发：色块生成完成时 controller 可能还在加载，
+        JTC 会报 "Controller is not running" 而拒绝 goal。
+        """
+        if self._observe_pending:
+            return
+        self._observe_pending = True
+        self._observe_attempts = 0
+        self.get_logger().info("waiting for arm controller to become active...")
+        self._observe_timer = self.create_timer(1.0, self._try_observe_pose)
+
+    def _try_observe_pose(self):
+        self._observe_attempts += 1
+        if self._observe_attempts > 30:
+            self.get_logger().warn("arm controller never became active, skip")
+            self._observe_timer.cancel()
+            return
+
+        if not self._list_ctrl_client.service_is_ready():
+            return
+
+        future = self._list_ctrl_client.call_async(ListControllers.Request())
+        future.add_done_callback(self._on_list_controllers)
+
+    def _on_list_controllers(self, future):
+        try:
+            resp = future.result()
+        except Exception:
+            return
+        active = any(
+            c.name == "panda_arm_controller" and c.state == "active"
+            for c in resp.controller)
+        if not active:
+            return
+
+        self._observe_timer.cancel()
+        goal = FollowJointTrajectory.Goal()
+        traj = JointTrajectory()
+        traj.joint_names = [f"panda_joint{i}" for i in range(1, 8)]
+        point = JointTrajectoryPoint()
+        point.positions = list(OBSERVE_POSE)
+        point.time_from_start = Duration(seconds=4).to_msg()
+        traj.points = [point]
+        goal.trajectory = traj
+
+        send_future = self._arm_client.send_goal_async(goal)
+        send_future.add_done_callback(self._on_observe_goal)
+
+    def _on_observe_goal(self, future):
+        handle = future.result()
+        if handle is None or not handle.accepted:
+            self.get_logger().warn("observe pose goal rejected")
+            return
+        self.get_logger().info("moving arm to observe pose")
 
     def _publish_blocks(self):
         arr = BlockArray()

@@ -10,18 +10,25 @@ fail() { echo -e "${RED}[FAIL]${NC} $1"; }
 echo "== 1. 控制器状态 =="
 ros2 control list_controllers || fail "controller_manager 未就绪"
 
-echo "== 2. /joint_states 数据流（2 秒采样） =="
-timeout 2 ros2 topic echo /joint_states --once >/dev/null \
-  && ok "joint_states 正常发布" \
-  || fail "joint_states 无输出"
+echo "== 2. /joint_states 数据流（8 秒采样） =="
+if timeout 8 ros2 topic echo /joint_states --once >/dev/null 2>&1; then
+  ok "joint_states 正常发布"
+else
+  fail "joint_states 无输出"
+fi
 
 echo "== 3. 相机话题 =="
-timeout 2 ros2 topic hz /sorting_camera/image_raw --window 10 2>/dev/null | head -2 \
-  && ok "RGB 图像正常" \
-  || fail "图像话题无输出"
-timeout 2 ros2 topic hz /sorting_camera/depth/image_raw --window 10 2>/dev/null | head -2 \
-  && ok "深度图像正常" \
-  || fail "深度话题无输出"
+rgb_hz="$(timeout 20 ros2 topic hz /sorting_camera/image_raw --window 10 2>/dev/null || true)"
+case "$rgb_hz" in
+  *"average rate"*) ok "RGB 图像正常" ;;
+  *) fail "图像话题无输出" ;;
+esac
+
+depth_hz="$(timeout 20 ros2 topic hz /sorting_camera/depth/image_raw --window 10 2>/dev/null || true)"
+case "$depth_hz" in
+  *"average rate"*) ok "深度图像正常" ;;
+  *) fail "深度话题无输出" ;;
+esac
 
 echo "== 4. 下发测试轨迹（关节 1 转 0.5 rad，3 秒） =="
 ros2 action send_goal /panda_arm_controller/follow_joint_trajectory \

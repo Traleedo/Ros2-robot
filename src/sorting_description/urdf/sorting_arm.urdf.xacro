@@ -437,13 +437,13 @@
   <gazebo reference="camera_link">
     <sensor name="sorting_camera" type="depth">
       <always_on>true</always_on>
-      <update_rate>15</update_rate>
+      <update_rate>5</update_rate>
       <visualize>false</visualize>
       <camera name="sorting_camera">
         <horizontal_fov>1.3963</horizontal_fov>
         <image>
-          <width>640</width>
-          <height>480</height>
+          <width>320</width>
+          <height>240</height>
           <format>R8G8B8</format>
         </image>
         <clip>
@@ -452,8 +452,12 @@
         </clip>
       </camera>
       <plugin name="gazebo_ros_depth_camera" filename="libgazebo_ros_camera.so">
+        <!-- gazebo_ros_camera 默认会把 sensor/camera_name 当 namespace，
+             若再用 camera_name=sorting_camera 会得到 /sorting_camera/sorting_camera/...。
+             显式设为根 namespace，使最终话题为 /sorting_camera/image_raw、
+             /sorting_camera/depth/image_raw、/sorting_camera/points。 -->
         <ros>
-          <namespace>/sorting_camera</namespace>
+          <namespace>/</namespace>
         </ros>
         <camera_name>sorting_camera</camera_name>
         <frame_name>camera_optical_frame</frame_name>

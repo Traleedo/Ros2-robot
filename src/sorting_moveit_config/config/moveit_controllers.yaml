@@ -1,0 +1,29 @@
+# MoveIt2 (Humble) 与 ros2_control 的桥接配置
+# 注意：必须用 moveit_simple_controller_manager 格式；
+# MoveIt1 的 controller_list（字典列表）无法被 ROS2 参数系统展平，
+# launch 会抛 "Failed to handle type {...}"。
+moveit_simple_controller_manager:
+  controller_names:
+    - panda_arm_controller
+    - panda_gripper_controller
+
+  panda_arm_controller:
+    action_ns: follow_joint_trajectory
+    type: FollowJointTrajectory
+    default: true
+    joints:
+      - panda_joint1
+      - panda_joint2
+      - panda_joint3
+      - panda_joint4
+      - panda_joint5
+      - panda_joint6
+      - panda_joint7
+
+  panda_gripper_controller:
+    action_ns: follow_joint_trajectory
+    type: FollowJointTrajectory
+    default: true
+    joints:
+      - panda_finger_joint1
+      - panda_finger_joint2

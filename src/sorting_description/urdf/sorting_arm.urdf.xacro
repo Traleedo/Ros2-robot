@@ -271,9 +271,12 @@
         <mesh filename="$(find moveit_resources_panda_description)/meshes/collision/finger.stl" />
       </geometry>
     </visual>
+    <!-- 碰撞用内侧 pad 薄盒而非 finger.stl：ODE 的 mesh-box 接触摩擦不可靠
+         （实测夹持打滑），box-box 是最稳的摩擦组合；内侧面在 y=0 平面 -->
     <collision>
+      <origin xyz="0 0.004 0.030" rpy="0 0 0" />
       <geometry>
-        <mesh filename="$(find moveit_resources_panda_description)/meshes/collision/finger.stl" />
+        <box size="0.012 0.008 0.032" />
       </geometry>
     </collision>
     <inertial>
@@ -291,9 +294,9 @@
       </geometry>
     </visual>
     <collision>
-      <origin rpy="0 0 3.14159265359" xyz="0 0 0" />
+      <origin xyz="0 -0.004 0.030" rpy="0 0 0" />
       <geometry>
-        <mesh filename="$(find moveit_resources_panda_description)/meshes/collision/finger.stl" />
+        <box size="0.012 0.008 0.032" />
       </geometry>
     </collision>
     <inertial>
@@ -409,13 +412,14 @@
     </joint>
 
     <joint name="panda_finger_joint1">
-      <command_interface name="position" />
+      <!-- 力控：位置接口在 Gazebo Classic 下是运动学直设，接触不停会挤飞轻块 -->
+      <command_interface name="effort" />
       <state_interface name="position" />
       <state_interface name="velocity" />
       <param name="initial_position">0.035</param>
     </joint>
     <joint name="panda_finger_joint2">
-      <command_interface name="position" />
+      <command_interface name="effort" />
       <state_interface name="position" />
       <state_interface name="velocity" />
       <param name="initial_position">0.035</param>
@@ -471,10 +475,18 @@
   <gazebo reference="panda_leftfinger">
     <mu1>1.5</mu1>
     <mu2>1.5</mu2>
+    <kp>10000000.0</kp>
+    <kd>1.0</kd>
+    <minDepth>0.001</minDepth>
+    <maxVel>0.0</maxVel>
   </gazebo>
   <gazebo reference="panda_rightfinger">
     <mu1>1.5</mu1>
     <mu2>1.5</mu2>
+    <kp>10000000.0</kp>
+    <kd>1.0</kd>
+    <minDepth>0.001</minDepth>
+    <maxVel>0.0</maxVel>
   </gazebo>
 
 </robot>

@@ -80,20 +80,20 @@ class VisionDetector(Node):
         self.get_logger().info("vision_detector ready")
 
     # ---------- 回调 ----------
+    # 注意：rgb/depth 必须每帧更新。若只缓存第一帧，会锁定在相机启动瞬间
+    # 的画面（彼时机械臂还在零位姿，视野里没有色块），检测将永远为 0。
     def _cb_rgb(self, msg):
-        if self._rgb is None:
-            try:
-                self._rgb = self._bridge.imgmsg_to_cv2(msg, "bgr8")
-            except Exception as exc:
-                self.get_logger().warn(f"rgb convert failed: {exc}")
+        try:
+            self._rgb = self._bridge.imgmsg_to_cv2(msg, "bgr8")
+        except Exception as exc:
+            self.get_logger().warn(f"rgb convert failed: {exc}")
 
     def _cb_depth(self, msg):
-        if self._depth is None:
-            try:
-                self._depth = self._bridge.imgmsg_to_cv2(msg, "passthrough")
-                self._depth_encoding = msg.encoding
-            except Exception as exc:
-                self.get_logger().warn(f"depth convert failed: {exc}")
+        try:
+            self._depth = self._bridge.imgmsg_to_cv2(msg, "passthrough")
+            self._depth_encoding = msg.encoding
+        except Exception as exc:
+            self.get_logger().warn(f"depth convert failed: {exc}")
 
     def _cb_info(self, msg):
         if self._K is None:
@@ -176,7 +176,10 @@ class VisionDetector(Node):
                             & (roi > MIN_DEPTH) & (roi < MAX_DEPTH)]
                 if valid.size == 0:
                     continue
-                dep = float(np.median(valid))
+                # 深度取 70 分位（偏顶面）：高块的近侧侧脸会把中位数拉向相机，
+                # 蓝大块曾因此 xy 偏 2.7cm；顶面质心的 xy 即块心 xy，
+                # 配合下面的 z -= 半边长 得到块心
+                dep = float(np.percentile(valid, 70))
                 if not (MIN_DEPTH < dep < MAX_DEPTH):
                     continue
 
@@ -210,17 +213,23 @@ class VisionDetector(Node):
         blocks = []
         for color, items in by_color.items():
             if color == Block.COLOR_RED:
+                if len(items) < 1:
+                    continue
                 blocks.append(self._make_block(items[0], "block_red_1",
                                                Block.SIZE_STANDARD, 0.05))
             elif color == Block.COLOR_GREEN:
                 # 与 scene_manager 的 BLOCK_SPECS 保持一致：
                 # green_1 在 x=-0.36，green_2 在 x=-0.43，即按 x 降序编号
+                if len(items) < 2:
+                    continue
                 items.sort(key=lambda it: it["world"][0], reverse=True)
                 for i, it in enumerate(items):
                     blocks.append(self._make_block(it, f"block_green_{i+1}",
                                                    Block.SIZE_STANDARD, 0.05))
             elif color == Block.COLOR_BLUE:
                 # 任务书：蓝色两块一大一小，大块在下、小块在上
+                if len(items) < 2:
+                    continue
                 items.sort(key=lambda it: it["side"], reverse=True)
                 large, small = items[0], items[1]
                 blocks.append(self._make_block(large, "block_blue_large",

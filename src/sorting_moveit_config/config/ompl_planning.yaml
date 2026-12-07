@@ -1,0 +1,22 @@
+# OMPL 规划器配置：手臂用 RRTConnect（快、稳），夹爪用更简单的 RRT。
+planning_plugin: ompl_interface/OMPLPlanner
+request_adapters: >-
+  default_planner_request_adapters/AddTimeOptimalParameterization
+  default_planner_request_adapters/ResolveConstraintFrames
+  default_planner_request_adapters/FixWorkspaceBounds
+  default_planner_request_adapters/FixStartStateBounds
+  default_planner_request_adapters/FixStartStateCollision
+  default_planner_request_adapters/FixStartStatePathConstraints
+start_state_max_bounds_error: 0.1
+
+panda_arm:
+  planner: RRTConnectkConfigDefault
+  allowed_planning_time: 5.0
+  num_planning_attempts: 5
+  max_velocity_scaling_factor: 0.4
+  max_acceleration_scaling_factor: 0.4
+
+panda_gripper:
+  planner: RRTkConfigDefault
+  allowed_planning_time: 2.0
+  num_planning_attempts: 3

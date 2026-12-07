@@ -3,10 +3,19 @@
 <package format="3">
   <name>sorting_bringup</name>
   <version>0.1.0</version>
-  <description>Placeholder for sorting_bringup package.</description>
+  <description>Top-level bringup launch for the ROS2 color-sorting robot.</description>
   <maintainer email="student@example.com">Student</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>sorting_description</exec_depend>
+  <exec_depend>sorting_moveit_config</exec_depend>
+  <exec_depend>scene_manager</exec_depend>
+  <exec_depend>vision_detector</exec_depend>
+  <exec_depend>sorting_planner</exec_depend>
+  <exec_depend>motion_executor</exec_depend>
+  <exec_depend>system_monitor</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export>

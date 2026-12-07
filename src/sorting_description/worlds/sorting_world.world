@@ -133,5 +133,7 @@
       </link>
     </model>
 
+    <!-- 真值接口：/model_states 与 /get_model_state，供夹取测试与物理校验 -->
+    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so"/>
   </world>
 </sdf>

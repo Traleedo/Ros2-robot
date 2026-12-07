@@ -3,10 +3,19 @@
 <package format="3">
   <name>sorting_moveit_config</name>
   <version>0.1.0</version>
-  <description>Placeholder for sorting_moveit_config package.</description>
+  <description>MoveIt2 configuration for the sorting Panda arm (SRDF/IK/OMPL/controllers).</description>
   <maintainer email="student@example.com">Student</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>moveit_ros_move_group</exec_depend>
+  <exec_depend>moveit_kinematics</exec_depend>
+  <exec_depend>moveit_planners_ompl</exec_depend>
+  <exec_depend>moveit_simple_controller_manager</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>sorting_description</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export>

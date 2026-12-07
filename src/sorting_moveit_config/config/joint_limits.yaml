@@ -1,0 +1,11 @@
+# Planning 时用的关节限位（保守缩放，留安全余量，与 URDF <limit> 一致）
+joint_limits:
+  panda_joint1: {has_velocity_limits: true, max_velocity: 2.3925, has_acceleration_limits: false}
+  panda_joint2: {has_velocity_limits: true, max_velocity: 2.3925, has_acceleration_limits: false}
+  panda_joint3: {has_velocity_limits: true, max_velocity: 2.3925, has_acceleration_limits: false}
+  panda_joint4: {has_velocity_limits: true, max_velocity: 2.3925, has_acceleration_limits: false}
+  panda_joint5: {has_velocity_limits: true, max_velocity: 2.8710, has_acceleration_limits: false}
+  panda_joint6: {has_velocity_limits: true, max_velocity: 2.8710, has_acceleration_limits: false}
+  panda_joint7: {has_velocity_limits: true, max_velocity: 2.8710, has_acceleration_limits: false}
+  panda_finger_joint1: {has_velocity_limits: true, max_velocity: 0.2, has_acceleration_limits: false}
+  panda_finger_joint2: {has_velocity_limits: true, max_velocity: 0.2, has_acceleration_limits: false}

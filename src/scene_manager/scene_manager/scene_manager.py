@@ -79,6 +79,20 @@ def build_block_sdf(name, side, rgb):
       </visual>
       <collision name="collision">
         <geometry><box><size>{s} {s} {s}</size></box></geometry>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.5</mu><mu2>1.5</mu2>
+              <slip1>0.0</slip1><slip2>0.0</slip2>
+            </ode>
+          </friction>
+          <contact>
+            <ode>
+              <kp>10000000.0</kp><kd>1.0</kd>
+              <min_depth>0.001</min_depth><max_vel>0.0</max_vel>
+            </ode>
+          </contact>
+        </surface>
       </collision>
     </link>
   </model>

@@ -3,10 +3,15 @@
 <package format="3">
   <name>system_monitor</name>
   <version>0.1.0</version>
-  <description>Placeholder for system_monitor package.</description>
+  <description>System monitor node aggregating full sorting pipeline status.</description>
   <maintainer email="student@example.com">Student</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>std_msgs</depend>
+  <depend>sorting_interfaces</depend>
+
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export>
